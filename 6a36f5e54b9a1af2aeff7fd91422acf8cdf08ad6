@@ -1,20 +1,34 @@
 ## Conversation
 Add native DeepSeek V4.1 support to the Dynamo frontend.
 
+Follow-up: the user limited the current amendment to reasoning-effort compatibility, requested amendment of both upstream PRs and their dependency update, and requested that this PR remain a draft until frontend-crates#224 merges and its crates are released.
+
 ## Actions
 Integrated native rendering and unified parsing, derived parser defaults during discovery, and added request and stream regressions. Validated library tests, renderer integration, Linux wheels, and live API behavior on H100 and H200 workers.
+
+Updated the request integration expectations to low=50, high=75, max=100, default=75, and explicit rejection of xhigh. Repinned all four frontend crates to amended frontend commit 7b440444c9a296032386642bf6109bb700128632 in both manifests. Regenerated both lockfiles with cargo +1.96.1 update --workspace (and --manifest-path lib/bindings/python/Cargo.toml for the separate binding workspace); verified their changes are exactly the four source revision substitutions with no package version changes. Formatting and git diff --check passed. `cargo +1.96.1 test --locked -p dynamo-llm --no-default-features --test deepseek_v41_renderer` passed (1 integration test covering the request fields, named and numeric effort, precedence, disabled thinking, and invalid values). The frontend regression was run against the old renderer first (9 passed, 3 failed), then the fixed renderer passed 165 tests with 2 ignored and clippy with warnings denied. Marked Dynamo PR14616 as draft and updated both PR descriptions. Earlier validation above belongs to the original submission and was not repeated in full for this amendment.
 
 ## Errors & Mistakes
 Setting parser defaults only in preprocessing left HTTP routing with different settings. Deriving them on the prepared discovery card fixes both paths. The HTTP 413 test failed with `body must be JSON: reqwest::Error { kind: Decode, source: hyper::Error(Body, "connection error") }`. The same intermittent failure reproduces on unchanged upstream commit f97a17a3ff.
 
+The first lockfile verification ran before the binding-workspace update finished and raised AssertionError. Repeating after completion confirmed exactly four source changes in each lockfile. The focused build emitted an existing unused-variable warning for join_reuseport in lib/runtime/src/pipeline/network/quic_response.rs:842. No unrelated runtime edits were made.
+
 ## Dead Ends
 Separate parser selection in HTTP and preprocessing could diverge. The implementation uses one helper and does not read model files per request.
+
+These PRs span separate repositories, so gh-stack reported that the work branch was not in a stack. Their dependency is represented by the shared frontend Git revision, which was updated directly.
 
 ## Hints for Future Agents
 The tool and reasoning parsers must both select deepseek_v41. Preserve incomplete output with a length finish reason, but reject malformed closed arguments. The four frontend crates must resolve from the same revision. A protocol-only crates.io patch is also required in both workspaces to unify the legacy parser's protocol types.
 
+The authoritative effort mapping is the DeepSeek-V4.1-Flash reference encoder at dba1be0a40aa45a94ad051997016db3960a90277, encoding/encoding.py:444. xhigh was removed as a name; numeric 75 remains valid. macOS Dynamo checks use --no-default-features. Use cargo +1.96.1 explicitly because the ambient RUSTUP_TOOLCHAIN selects a different version. Recovery ref refs/codex/recovery/v41-effort-original preserves 32b380fa3cf01c3c63d03af0e9d74e0175468a3b.
+
 ## Codebase Discoveries
 Derived runtime parser settings do not change model identity. HTTP guided-tool routing reads parsing options from the prepared WorkerSet card.
 
+No package version changed when regenerating the two lockfiles with the amended frontend revision. The renderer behavior is consumed through the Git dependency; Dynamo owns the request normalization integration check.
+
 ## Open Questions
 Replace the public dependency revision with published crate releases when available. Upstream CI requires maintainer approval.
+
+The current amendment addresses only reasoning-effort compatibility. The remaining review work includes conformance captures/applicability, live-test provenance, batch-parser error propagation, the token-input parser-inference guard, review cleanup, and the existing conflict with main. Do not claim those are fixed. Keep PR14616 draft until the frontend merge and release; replace interim Git dependencies with published versions before readiness. Full upstream CI and fresh review of amended heads remain outstanding.
