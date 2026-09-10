@@ -1,0 +1,20 @@
+## Conversation
+Add native DeepSeek V4.1 support to the Dynamo frontend.
+
+## Actions
+Integrated native rendering and unified parsing, derived parser defaults during discovery, and added request and stream regressions. Validated library tests, renderer integration, Linux wheels, and live API behavior on H100 and H200 workers.
+
+## Errors & Mistakes
+Setting parser defaults only in preprocessing left HTTP routing with different settings. Deriving them on the prepared discovery card fixes both paths. The HTTP 413 test failed with `body must be JSON: reqwest::Error { kind: Decode, source: hyper::Error(Body, "connection error") }`. The same intermittent failure reproduces on unchanged upstream commit f97a17a3ff.
+
+## Dead Ends
+Separate parser selection in HTTP and preprocessing could diverge. The implementation uses one helper and does not read model files per request.
+
+## Hints for Future Agents
+The tool and reasoning parsers must both select deepseek_v41. Preserve incomplete output with a length finish reason, but reject malformed closed arguments. The four frontend crates must resolve from the same revision. A protocol-only crates.io patch is also required in both workspaces to unify the legacy parser's protocol types.
+
+## Codebase Discoveries
+Derived runtime parser settings do not change model identity. HTTP guided-tool routing reads parsing options from the prepared WorkerSet card.
+
+## Open Questions
+Replace the public dependency revision with published crate releases when available. Upstream CI requires maintainer approval.
